@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Faithful white-to-acid-lime gradient inspired by the reference screen */
+.keybord-welcome-gradient {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #ffffff 34%,
+    #f9ffbd 58%,
+    #e9ff59 80%,
+    #d4ff00 100%
+  );
+}
+
+/* Tactile keycap press feel */
+.keycap-shadow {
+  box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.keycap-shadow:active {
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.16);
+}

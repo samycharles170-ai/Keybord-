@@ -1,0 +1,6 @@
+{
+  "name": "Keybord",
+  "description": "Application mobile de clavier tactile Keybord avec aperçu interactif et configuration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
