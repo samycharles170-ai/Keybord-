@@ -29,8 +29,27 @@ const QWERTY_ROWS = [
 const AZERTY_ROWS = [
   ['A', 'Z', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
   ['Q', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M'],
-  ['W', 'X', 'C', 'V', 'B', 'N'],
+  ['W', 'X', 'C', 'V', 'B', 'N', "'"],
 ];
+
+const ACCENT_VARIANTS: Record<string, string[]> = {
+  E: ['é', 'è', 'ê', 'ë', '€'],
+  A: ['à', 'â', 'æ', '@'],
+  U: ['ù', 'û', 'ü'],
+  I: ['î', 'ï'],
+  O: ['ô', 'œ'],
+  C: ['ç'],
+  Y: ['ÿ'],
+};
+
+const ACCENT_HINTS: Record<string, string> = {
+  E: 'é',
+  A: 'à',
+  U: 'ù',
+  I: 'î',
+  O: 'ô',
+  C: 'ç',
+};
 
 const SYM1_ROWS = [
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
@@ -79,6 +98,7 @@ export function KeybordSurface({
   const [isListening, setIsListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [punctMenu, setPunctMenu] = useState<'comma' | 'dot' | null>(null);
+  const [accentMenuKey, setAccentMenuKey] = useState<string | null>(null);
 
   // Typing challenge state for the gamepad icon
   const [challengeIndex, setChallengeIndex] = useState(0);
@@ -88,6 +108,8 @@ export function KeybordSurface({
   const lastShiftTapRef = useRef<number>(0);
   const backspaceTimerRef = useRef<number | null>(null);
   const backspaceIntervalRef = useRef<number | null>(null);
+  const accentTimerRef = useRef<number | null>(null);
+  const accentLongPressRef = useRef<boolean>(false);
   const valueRef = useRef<string>(value);
   valueRef.current = value;
 
@@ -97,6 +119,7 @@ export function KeybordSurface({
     return () => {
       if (backspaceTimerRef.current) window.clearTimeout(backspaceTimerRef.current);
       if (backspaceIntervalRef.current) window.clearInterval(backspaceIntervalRef.current);
+      if (accentTimerRef.current) window.clearTimeout(accentTimerRef.current);
       if (pressedTimeoutRef.current) window.clearTimeout(pressedTimeoutRef.current);
     };
   }, []);
@@ -135,8 +158,9 @@ export function KeybordSurface({
     playKeyFeedback(feedbackType, settings.soundEnabled, settings.hapticEnabled);
     showKeyPopup(char === ' ' ? '' : char);
 
+    const isUnicodeLetter = /^\p{L}$/u.test(char);
     let outputChar = char;
-    if (layer === 'letters' && /^[a-zA-Z]$/.test(char)) {
+    if (layer === 'letters' && isUnicodeLetter) {
       outputChar = shiftMode === 'off' ? char.toLowerCase() : char.toUpperCase();
     }
 
@@ -144,10 +168,38 @@ export function KeybordSurface({
     onChange(nextText);
     triggerChallengeCheck(nextText);
 
-    if (layer === 'letters' && shiftMode === 'once' && /^[a-zA-Z]$/.test(char)) {
+    if (layer === 'letters' && shiftMode === 'once' && isUnicodeLetter) {
       setShiftMode('off');
     }
     setPunctMenu(null);
+    setAccentMenuKey(null);
+  };
+
+  const startAccentLongPress = (baseChar: string) => {
+    if (layer !== 'letters' || !ACCENT_VARIANTS[baseChar]) return;
+    accentLongPressRef.current = false;
+    if (accentTimerRef.current) window.clearTimeout(accentTimerRef.current);
+    accentTimerRef.current = window.setTimeout(() => {
+      accentLongPressRef.current = true;
+      playKeyFeedback('modifier', settings.soundEnabled, settings.hapticEnabled);
+      setPunctMenu(null);
+      setAccentMenuKey(baseChar);
+    }, 340);
+  };
+
+  const cancelAccentLongPress = () => {
+    if (accentTimerRef.current) {
+      window.clearTimeout(accentTimerRef.current);
+      accentTimerRef.current = null;
+    }
+  };
+
+  const handleLetterTap = (char: string) => {
+    if (accentLongPressRef.current) {
+      accentLongPressRef.current = false;
+      return;
+    }
+    insertCharacter(char, 'letter');
   };
 
   const handleBackspaceOnce = () => {
@@ -592,7 +644,7 @@ export function KeybordSurface({
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            {(['qwerty', 'azerty'] as KeyboardLayout[]).map((lay) => (
+            {(['azerty', 'qwerty'] as KeyboardLayout[]).map((lay) => (
               <button
                 key={lay}
                 type="button"
@@ -601,13 +653,13 @@ export function KeybordSurface({
                   settings.layout === lay ? 'border-[#111111]' : 'border-transparent'
                 }`}
               >
-                <span>{lay}</span>
+                <span>{lay === 'azerty' ? 'AZERTY (FR)' : 'QWERTY'}</span>
                 {settings.layout === lay && <Check className="w-4 h-4" />}
               </button>
             ))}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            {(['Français', 'Bahasa Indonesia', 'English', 'Keybord'] as SpacebarLanguage[]).map(
+            {(['Français (FR)', 'English', 'Bahasa Indonesia', 'Keybord'] as SpacebarLanguage[]).map(
               (lang) => (
                 <button
                   key={lang}
@@ -629,6 +681,33 @@ export function KeybordSurface({
       ) : (
         /* Main Tactile Keyboard Surface — faithful to Image 2, full normal mobile size edge-to-edge */
         <div className="relative px-[4px] sm:px-2.5 pt-2.5 pb-3 space-y-[8px]">
+          {/* Quick French Accent Overlay for long-press/right-click on A, E, U, I, O, C, Y */}
+          {accentMenuKey && ACCENT_VARIANTS[accentMenuKey] && (
+            <div className="flex items-center justify-center gap-1.5 pb-1">
+              {ACCENT_VARIANTS[accentMenuKey].map((accentChar) => {
+                const displayAccent = isUpper && /^\p{L}$/u.test(accentChar) ? accentChar.toUpperCase() : accentChar;
+                return (
+                  <button
+                    key={accentChar}
+                    type="button"
+                    onClick={() => insertCharacter(accentChar, 'letter')}
+                    className="w-11 h-11 bg-white rounded-lg keycap-shadow font-bold text-lg text-[#111111] border border-black/15 flex items-center justify-center active:scale-95 cursor-pointer"
+                  >
+                    {displayAccent}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setAccentMenuKey(null)}
+                aria-label="Fermer les accents"
+                className="h-11 px-2.5 bg-black/10 rounded-lg text-xs font-bold text-[#2D2D2F] cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           {/* Quick Punctuation Overlay for long-press/tap on , or . */}
           {punctMenu && (
             <div className="flex items-center justify-center gap-1.5 pb-1">
@@ -652,16 +731,34 @@ export function KeybordSurface({
             {activeRows[0].map((char) => {
               const display = isUpper ? char.toUpperCase() : layer === 'letters' ? char.toLowerCase() : char;
               const isPreviewing = pressedKey === display;
+              const accentHint = layer === 'letters' && settings.layout === 'azerty' ? ACCENT_HINTS[char] : undefined;
               return (
                 <button
                   key={char}
                   type="button"
-                  onClick={() => insertCharacter(char, 'letter')}
+                  onMouseDown={() => startAccentLongPress(char)}
+                  onMouseUp={cancelAccentLongPress}
+                  onMouseLeave={cancelAccentLongPress}
+                  onTouchStart={() => startAccentLongPress(char)}
+                  onTouchEnd={cancelAccentLongPress}
+                  onTouchCancel={cancelAccentLongPress}
+                  onContextMenu={(e) => {
+                    if (layer === 'letters' && ACCENT_VARIANTS[char]) {
+                      e.preventDefault();
+                      setAccentMenuKey(char);
+                    }
+                  }}
+                  onClick={() => handleLetterTap(char)}
                   className="relative flex-1 h-[50px] sm:h-[56px] bg-white active:bg-[#F1F2F4] rounded-[7px] sm:rounded-[8px] keycap-shadow flex items-center justify-center text-[#2D2D2F] font-extrabold text-[20px] sm:text-[22px] leading-none transition-transform active:translate-y-[1px] cursor-pointer"
                 >
                   {isPreviewing && (
                     <span className="absolute -top-12 left-1/2 -translate-x-1/2 w-12 h-12 bg-white rounded-xl shadow-md border border-black/10 flex items-center justify-center text-2xl font-extrabold text-[#111111] pointer-events-none z-20">
                       {display}
+                    </span>
+                  )}
+                  {accentHint && (
+                    <span className="absolute top-1 right-1 text-[9px] font-bold text-[#9A9CA2] leading-none pointer-events-none">
+                      {isUpper ? accentHint.toUpperCase() : accentHint}
                     </span>
                   )}
                   {display}
@@ -683,7 +780,7 @@ export function KeybordSurface({
                 <button
                   key={char}
                   type="button"
-                  onClick={() => insertCharacter(char, 'letter')}
+                  onClick={() => handleLetterTap(char)}
                   className="relative flex-1 h-[50px] sm:h-[56px] bg-white active:bg-[#F1F2F4] rounded-[7px] sm:rounded-[8px] keycap-shadow flex items-center justify-center text-[#2D2D2F] font-extrabold text-[20px] sm:text-[22px] leading-none transition-transform active:translate-y-[1px] cursor-pointer"
                 >
                   {isPreviewing && (
@@ -730,16 +827,34 @@ export function KeybordSurface({
             {activeRows[2].map((char) => {
               const display = isUpper ? char.toUpperCase() : layer === 'letters' ? char.toLowerCase() : char;
               const isPreviewing = pressedKey === display;
+              const accentHint = layer === 'letters' && settings.layout === 'azerty' ? ACCENT_HINTS[char] : undefined;
               return (
                 <button
                   key={char}
                   type="button"
-                  onClick={() => insertCharacter(char, 'letter')}
+                  onMouseDown={() => startAccentLongPress(char)}
+                  onMouseUp={cancelAccentLongPress}
+                  onMouseLeave={cancelAccentLongPress}
+                  onTouchStart={() => startAccentLongPress(char)}
+                  onTouchEnd={cancelAccentLongPress}
+                  onTouchCancel={cancelAccentLongPress}
+                  onContextMenu={(e) => {
+                    if (layer === 'letters' && ACCENT_VARIANTS[char]) {
+                      e.preventDefault();
+                      setAccentMenuKey(char);
+                    }
+                  }}
+                  onClick={() => handleLetterTap(char)}
                   className="relative flex-1 h-[50px] sm:h-[56px] bg-white active:bg-[#F1F2F4] rounded-[7px] sm:rounded-[8px] keycap-shadow flex items-center justify-center text-[#2D2D2F] font-extrabold text-[20px] sm:text-[22px] leading-none transition-transform active:translate-y-[1px] cursor-pointer"
                 >
                   {isPreviewing && (
                     <span className="absolute -top-12 left-1/2 -translate-x-1/2 w-12 h-12 bg-white rounded-xl shadow-md border border-black/10 flex items-center justify-center text-2xl font-extrabold text-[#111111] pointer-events-none z-20">
                       {display}
+                    </span>
+                  )}
+                  {accentHint && (
+                    <span className="absolute top-1 right-1 text-[9px] font-bold text-[#9A9CA2] leading-none pointer-events-none">
+                      {isUpper ? accentHint.toUpperCase() : accentHint}
                     </span>
                   )}
                   {display}

@@ -75,7 +75,9 @@ export function AccueilView({
               Modèle
             </h1>
             <span className="text-xs font-medium text-neutral-500">
-              1 modèle disponible · {settings.layout.toUpperCase()}
+              {settings.layout === 'azerty'
+                ? 'Modèle Français (FR) · AZERTY'
+                : '1 modèle disponible · QWERTY'}
             </span>
           </div>
         </div>

@@ -6,7 +6,7 @@ import {ParametresView} from './components/ParametresView';
 import {WelcomeScreen} from './components/WelcomeScreen';
 import {DEFAULT_SETTINGS, KeyboardSettings, NavTab} from './types/keyboard';
 
-const STORAGE_KEY_SETTINGS = 'keybord_settings_v1';
+const STORAGE_KEY_SETTINGS = 'keybord_settings_v2';
 
 export default function App() {
   const [hasEnteredApp, setHasEnteredApp] = useState(false);
@@ -41,7 +41,11 @@ export default function App() {
     return (
       <>
         <OfflineIndicator />
-        <WelcomeScreen onConfigure={() => setHasEnteredApp(true)} />
+        <WelcomeScreen
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+          onFinishSetup={() => setHasEnteredApp(true)}
+        />
       </>
     );
   }

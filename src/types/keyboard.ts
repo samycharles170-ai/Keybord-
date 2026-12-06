@@ -1,8 +1,8 @@
 export type NavTab = 'accueil' | 'parametres';
 
-export type KeyboardLayout = 'qwerty' | 'azerty';
+export type KeyboardLayout = 'azerty' | 'qwerty';
 
-export type SpacebarLanguage = 'Français' | 'Bahasa Indonesia' | 'English' | 'Keybord';
+export type SpacebarLanguage = 'Français (FR)' | 'English' | 'Bahasa Indonesia' | 'Keybord';
 
 export type KeyboardFinish = 'classic' | 'slate' | 'lime';
 
@@ -14,14 +14,18 @@ export interface KeyboardSettings {
   autoCaps: boolean;
   keyPreview: boolean;
   finish: KeyboardFinish;
+  isKeyboardEnabled: boolean;
+  isKeyboardSelected: boolean;
 }
 
 export const DEFAULT_SETTINGS: KeyboardSettings = {
-  layout: 'qwerty',
-  spaceLabel: 'Français',
+  layout: 'azerty',
+  spaceLabel: 'Français (FR)',
   soundEnabled: true,
   hapticEnabled: true,
   autoCaps: true,
   keyPreview: true,
   finish: 'classic',
+  isKeyboardEnabled: false,
+  isKeyboardSelected: false,
 };

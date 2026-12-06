@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {RotateCcw, Smartphone} from 'lucide-react';
+import {Check, Keyboard, MousePointerClick, RotateCcw, Smartphone} from 'lucide-react';
 import {
   KeyboardFinish,
   KeyboardLayout,
@@ -7,6 +7,7 @@ import {
   SpacebarLanguage,
 } from '../types/keyboard';
 import {PWAInstallButton} from './PWAInstallButton';
+import {EnableKeyboardSheet, SelectKeyboardSheet} from './SystemKeyboardSheets';
 
 interface ParametresViewProps {
   settings: KeyboardSettings;
@@ -20,6 +21,8 @@ export function ParametresView({
   onResetWelcome,
 }: ParametresViewProps) {
   const [osTab, setOsTab] = useState<'android' | 'ios'>('android');
+  const [showEnableSheet, setShowEnableSheet] = useState(false);
+  const [showSelectSheet, setShowSelectSheet] = useState(false);
 
   return (
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-24 space-y-7">
@@ -36,6 +39,65 @@ export function ParametresView({
           </p>
         </div>
       </header>
+
+      {/* Section 0: Activer & Sélectionner le clavier */}
+      <section className="bg-white border border-neutral-200 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 className="text-base font-bold text-[#111111]">
+            Configuration système du clavier
+          </h2>
+          <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
+            Activez Keybord puis sélectionnez-le dans le sélecteur de clavier du système.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowEnableSheet(true)}
+            className="min-h-[52px] px-4 py-3 bg-[#FAFAFA] hover:bg-neutral-100 border border-neutral-200 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Keyboard className="w-4 h-4 text-[#111111] shrink-0" />
+              <span className="text-sm font-semibold text-[#111111] truncate">
+                Activer le clavier
+              </span>
+            </div>
+            <span
+              className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-md inline-flex items-center gap-1 ${
+                settings.isKeyboardEnabled
+                  ? 'bg-[#D4FF00] text-[#111111]'
+                  : 'bg-neutral-200 text-neutral-700'
+              }`}
+            >
+              {settings.isKeyboardEnabled && <Check className="w-3 h-3" strokeWidth={2.5} />}
+              {settings.isKeyboardEnabled ? 'Activé' : 'Configurer'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!settings.isKeyboardEnabled) {
+                setShowEnableSheet(true);
+              } else {
+                setShowSelectSheet(true);
+              }
+            }}
+            className="min-h-[52px] px-4 py-3 bg-[#111111] hover:bg-[#222222] text-white rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <MousePointerClick className="w-4 h-4 text-[#D4FF00] shrink-0" />
+              <span className="text-sm font-semibold truncate">
+                Sélectionner le clavier
+              </span>
+            </div>
+            <span className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-md bg-white/15 text-white">
+              {settings.isKeyboardSelected ? 'FR actif' : 'Choisir'}
+            </span>
+          </button>
+        </div>
+      </section>
 
       {/* Section 1: Install & Phone Activation Guide */}
       <section className="bg-[#FAFAFA] border border-neutral-200 rounded-2xl p-4 sm:p-5 space-y-4">
@@ -119,11 +181,11 @@ export function ParametresView({
             <div>
               <p className="text-sm font-semibold text-[#111111]">Disposition des touches</p>
               <p className="text-xs text-neutral-500">
-                QWERTY (modèle original) ou AZERTY français
+                AZERTY français (modèle FR) ou QWERTY international
               </p>
             </div>
             <div className="grid grid-cols-2 gap-1.5 p-1 bg-neutral-100 rounded-xl shrink-0">
-              {(['qwerty', 'azerty'] as KeyboardLayout[]).map((lay) => (
+              {(['azerty', 'qwerty'] as KeyboardLayout[]).map((lay) => (
                 <button
                   key={lay}
                   type="button"
@@ -134,7 +196,7 @@ export function ParametresView({
                       : 'text-neutral-600 hover:text-[#111111]'
                   }`}
                 >
-                  {lay}
+                  {lay === 'azerty' ? 'AZERTY (FR)' : 'QWERTY'}
                 </button>
               ))}
             </div>
@@ -148,7 +210,7 @@ export function ParametresView({
               </p>
             </div>
             <div className="grid grid-cols-2 gap-1.5 shrink-0">
-              {(['Français', 'Bahasa Indonesia', 'English', 'Keybord'] as SpacebarLanguage[]).map(
+              {(['Français (FR)', 'English', 'Bahasa Indonesia', 'Keybord'] as SpacebarLanguage[]).map(
                 (lang) => (
                   <button
                     key={lang}
@@ -244,6 +306,36 @@ export function ParametresView({
           <span>Revoir l&apos;écran de bienvenue</span>
         </button>
       </section>
+
+      <EnableKeyboardSheet
+        open={showEnableSheet}
+        enabled={settings.isKeyboardEnabled}
+        onToggleEnable={(next) => {
+          onUpdateSettings({
+            isKeyboardEnabled: next,
+            ...(next ? {} : {isKeyboardSelected: false}),
+          });
+        }}
+        onClose={() => setShowEnableSheet(false)}
+      />
+
+      <SelectKeyboardSheet
+        open={showSelectSheet}
+        selected={settings.isKeyboardSelected}
+        onSelectKeybord={() => {
+          onUpdateSettings({
+            isKeyboardSelected: true,
+            layout: 'azerty',
+            spaceLabel: 'Français (FR)',
+          });
+          setShowSelectSheet(false);
+        }}
+        onSelectSystemDefault={() => {
+          onUpdateSettings({isKeyboardSelected: false});
+          setShowSelectSheet(false);
+        }}
+        onClose={() => setShowSelectSheet(false)}
+      />
     </div>
   );
 }
