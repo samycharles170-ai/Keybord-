@@ -1,4 +1,5 @@
-import {Check, Keyboard, ShieldCheck, Smartphone, X} from 'lucide-react';
+import {useState} from 'react';
+import {Keyboard, Settings, ShieldCheck, X} from 'lucide-react';
 
 interface EnableKeyboardSheetProps {
   open: boolean;
@@ -130,96 +131,137 @@ export function SelectKeyboardSheet({
   onSelectSystemDefault,
   onClose,
 }: SelectKeyboardSheetProps) {
+  const [showKeyboardKey, setShowKeyboardKey] = useState(true);
+  const [activeOption, setActiveOption] = useState<'system' | 'voice' | 'keybord'>(
+    selected ? 'keybord' : 'system'
+  );
+
   if (!open) return null;
+
+  const currentChoice = selected ? 'keybord' : activeOption === 'voice' ? 'voice' : 'system';
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/65 flex items-end justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="select-kb-sheet-title"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-6 space-y-4 shadow-2xl"
+        className="w-full max-w-md bg-[#252527] text-white rounded-[28px] px-6 pt-6 pb-5 space-y-5 shadow-2xl border border-white/10"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 bg-neutral-300 rounded-full mx-auto sm:hidden" aria-hidden="true" />
+        <h2
+          id="select-kb-sheet-title"
+          className="text-lg font-bold text-white tracking-[-0.01em]"
+          style={{fontFamily: 'var(--font-display)'}}
+        >
+          Sélectionnez le mode de saisie
+        </h2>
 
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#111111] text-[#D4FF00] flex items-center justify-center shrink-0">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div>
-              <h2
-                id="select-kb-sheet-title"
-                className="text-lg font-bold text-[#111111]"
-                style={{fontFamily: 'var(--font-display)'}}
-              >
-                Choisir le mode de saisie
-              </h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                Sélectionnez le clavier actif pour votre appareil
-              </p>
-            </div>
-          </div>
+        <div className="space-y-1">
+          {/* Option 1: Clavier système */}
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Fermer"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-neutral-100 cursor-pointer"
+            onClick={() => {
+              setActiveOption('system');
+              onSelectSystemDefault();
+            }}
+            className="w-full min-h-[50px] py-2 flex items-center justify-between gap-3 text-left rounded-xl hover:bg-white/5 px-1 transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5 text-neutral-600" />
+            <div className="flex items-center gap-4">
+              <span
+                className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center shrink-0 ${
+                  currentChoice === 'system' ? 'border-[#9EA8FF]' : 'border-neutral-400'
+                }`}
+              >
+                {currentChoice === 'system' && (
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#9EA8FF]" />
+                )}
+              </span>
+              <span className="text-[16px] font-medium text-white">Clavier système</span>
+            </div>
+            <Settings className="w-5 h-5 text-neutral-400 shrink-0" />
+          </button>
+
+          {/* Option 2: Saisie vocale */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveOption('voice');
+              onSelectSystemDefault();
+            }}
+            className="w-full min-h-[50px] py-2 flex items-center justify-between gap-3 text-left rounded-xl hover:bg-white/5 px-1 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-4">
+              <span
+                className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center shrink-0 ${
+                  currentChoice === 'voice' ? 'border-[#9EA8FF]' : 'border-neutral-400'
+                }`}
+              >
+                {currentChoice === 'voice' && (
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#9EA8FF]" />
+                )}
+              </span>
+              <span className="text-[16px] font-medium text-white">Saisie vocale</span>
+            </div>
+          </button>
+
+          {/* Option 3: Keybord — Français (FR) */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveOption('keybord');
+              onSelectKeybord();
+            }}
+            className="w-full min-h-[50px] py-2 flex items-center justify-between gap-3 text-left rounded-xl hover:bg-white/5 px-1 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-4">
+              <span
+                className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center shrink-0 ${
+                  currentChoice === 'keybord' ? 'border-[#D4FF00]' : 'border-neutral-400'
+                }`}
+              >
+                {currentChoice === 'keybord' && (
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#D4FF00]" />
+                )}
+              </span>
+              <span className="text-[16px] font-semibold text-white">
+                Keybord — Français (FR)
+              </span>
+            </div>
           </button>
         </div>
 
-        <div className="space-y-2.5">
+        {/* Footer switch matching Android 'Affichage de la touche Clavier' */}
+        <div className="pt-2 border-t border-white/10">
           <button
             type="button"
-            onClick={onSelectKeybord}
-            className={`w-full p-4 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
-              selected
-                ? 'border-[#111111] bg-[#F8FAEB]'
-                : 'border-neutral-200 bg-white hover:border-neutral-400'
-            }`}
+            role="switch"
+            aria-checked={showKeyboardKey}
+            onClick={() => setShowKeyboardKey((v) => !v)}
+            className="w-full py-1.5 flex items-center justify-between gap-4 text-left cursor-pointer"
           >
             <div>
-              <p className="text-sm font-bold text-[#111111]">Keybord — Français (FR)</p>
-              <p className="text-xs text-neutral-600 mt-0.5">AZERTY · Accents français &amp; barre espace FR</p>
+              <p className="text-[15px] font-semibold text-white">
+                Affichage de la touche Clavier
+              </p>
+              <p className="text-xs text-neutral-400 mt-0.5">
+                Affichez ⌨ sur la barre de navigation.
+              </p>
             </div>
             <span
-              className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                selected
-                  ? 'border-[#111111] bg-[#111111] text-[#D4FF00]'
-                  : 'border-neutral-300 bg-white'
+              aria-hidden="true"
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
+                showKeyboardKey ? 'bg-[#9EA8FF]' : 'bg-neutral-600'
               }`}
             >
-              {selected && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onSelectSystemDefault}
-            className={`w-full p-4 rounded-2xl border-2 flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
-              !selected
-                ? 'border-[#111111] bg-neutral-50'
-                : 'border-neutral-200 bg-white hover:border-neutral-300'
-            }`}
-          >
-            <div>
-              <p className="text-sm font-semibold text-neutral-800">Clavier système par défaut</p>
-              <p className="text-xs text-neutral-500 mt-0.5">Clavier standard du téléphone</p>
-            </div>
-            <span
-              className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                !selected
-                  ? 'border-[#111111] bg-[#111111] text-white'
-                  : 'border-neutral-300 bg-white'
-              }`}
-            >
-              {!selected && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                  showKeyboardKey ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
             </span>
           </button>
         </div>
